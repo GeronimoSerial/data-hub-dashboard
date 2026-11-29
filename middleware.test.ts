@@ -90,6 +90,39 @@ describe('middleware: host links CADM', () => {
 })
 
 
+describe('middleware: host cope (landing Plan Cope)', () => {
+  const request = (path: string, host = 'cope.sistemas.mec.gob.ar') => new NextRequest(`http://interno:3000${path}`, { headers: { host } })
+  it('reescribe la raíz a la landing conservando query', () => {
+    expect(middleware(request('/?origen=qr')).headers.get('x-middleware-rewrite')).toBe('http://interno:3000/plancope?origen=qr')
+  })
+  it('normaliza mayúsculas, puerto y punto final', () => {
+    for (const host of ['COPE.SISTEMAS.MEC.GOB.AR:443', 'cope.sistemas.mec.gob.ar.']) {
+      expect(middleware(request('/', host)).headers.get('x-middleware-rewrite')).toBe('http://interno:3000/plancope')
+    }
+  })
+  it.each(['/_next/static/app.js', '/marca/escudo.svg', '/cope/consola-escuela.png', '/favicon.ico'])('sirve %s', (path) => {
+    expect(middleware(request(path)).headers.get('x-middleware-next')).toBe('1')
+  })
+  it.each(['/plancope', '/login', '/admin', '/usuarios', '/mapas', '/materiales', '/links', '/cadm', '/api/hub/contenido', '/api/auth/sign-in', '/recursos/x.html', '/copex'])('rechaza %s', (path) => {
+    const response = middleware(request(path))
+    expect(response.status).toBe(404)
+    expect(response.headers.get('x-middleware-rewrite')).toBeNull()
+    expect(response.headers.get('location')).toBeNull()
+  })
+  it.each(['hub.sistemas.mec.gob.ar', 'cope.sistemas.mec.gob.ar.evil.test'])('no altera la raíz en %s', (host) => {
+    expect(middleware(request('/', host)).headers.get('x-middleware-rewrite')).toBeNull()
+  })
+  it('no confía en forwarded host', () => {
+    const req = request('/', 'hub.sistemas.mec.gob.ar')
+    req.headers.set('x-forwarded-host', 'cope.sistemas.mec.gob.ar')
+    expect(middleware(req).headers.get('x-middleware-rewrite')).toBeNull()
+  })
+  it('deja pasar health sin sesión', () => {
+    expect(middleware(request('/api/health')).headers.get('x-middleware-next')).toBe('1')
+  })
+})
+
+
 describe('middleware: public health', () => {
   it.each(['links.sistemas.mec.gob.ar', 'hub.sistemas.mec.gob.ar'])('lets health pass without session on %s', (host) => {
     const response = middleware(new NextRequest(`https://${host}/api/health`, { headers: { host } }))
