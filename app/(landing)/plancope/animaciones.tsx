@@ -1,7 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { animate, useInView, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useReducedMotion } from 'motion/react'
 import styles from './page.module.css'
 
 /**
@@ -31,26 +31,4 @@ export function Revelador({ children }: { children: ReactNode }) {
   }, [reducir])
 
   return <div ref={ref} className={styles.page}>{children}</div>
-}
-
-const formato = new Intl.NumberFormat('es-AR')
-
-/** Figure that counts up once it is on screen; the server renders the final value. */
-export function Cifra({ valor }: { valor: number }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const visible = useInView(ref, { once: true, amount: 0.6 })
-  const reducir = useReducedMotion()
-  const [mostrado, setMostrado] = useState(valor)
-
-  useEffect(() => {
-    if (!visible || reducir || valor === 0) return
-    const control = animate(0, valor, {
-      duration: 1.6,
-      ease: [0.16, 1, 0.3, 1],
-      onUpdate: v => setMostrado(Math.round(v)),
-    })
-    return () => control.stop()
-  }, [visible, reducir, valor])
-
-  return <span ref={ref}>{formato.format(mostrado)}</span>
 }
