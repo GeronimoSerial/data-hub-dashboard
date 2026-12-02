@@ -14,14 +14,14 @@ const groups = [{
   ],
 }]
 
-function mockFetch() {
+function mockFetch(pendientes?: number) {
   const fetchMock = vi.fn(async (url: string) => {
     if (url.includes('/config')) return Response.json({ fotos: true })
     if (url.includes('attachmentId=')) {
       const attachmentId = new URL(url, 'http://localhost').searchParams.get('attachmentId')
       return Response.json({ url: `https://obs.example/${attachmentId}` })
     }
-    return Response.json({ movements: groups })
+    return Response.json({ movements: groups, ...(pendientes === undefined ? {} : { pendientes }) })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -36,6 +36,21 @@ afterEach(() => {
 })
 
 describe('GaleriaEvidencia con LightGallery v3', () => {
+  it('tells the reader when photos were authorized but never uploaded', async () => {
+    mockFetch(3)
+    render(<GaleriaEvidencia cue="180000123-00" />)
+
+    expect(await screen.findByText(/Hay 3 fotos que todavía no se subieron/)).toBeInTheDocument()
+  })
+
+  it('shows no pending note when every photo is uploaded', async () => {
+    mockFetch(0)
+    render(<GaleriaEvidencia cue="180000123-00" />)
+
+    await screen.findByRole('heading', { name: /10 de octubre de 2026/ })
+    expect(screen.queryByText(/todavía no se subieron/)).not.toBeInTheDocument()
+  })
+
   it('loads thumbnails for the school sheet and groups them under their movement date', async () => {
     const fetchMock = mockFetch()
     render(<GaleriaEvidencia cue="180000123-00" />)
