@@ -17,6 +17,7 @@ export const parteGaleriaEs = {
     ampliar: (fecha: string) => `Ampliar foto del ${fecha}`,
     cargando: 'Cargando fotos…',
     error: 'No se pudo cargar la evidencia fotográfica.',
+    pendientes: (n: number) => `${n === 1 ? 'Hay 1 foto que todavía no se subió' : `Hay ${n} fotos que todavía no se subieron`}. Quien cargó el reporte debe abrir la aplicación con conexión para que se envíen, o volver a subirlas.`,
     guardadas: 'Fotos guardadas. Se suben en segundo plano y aparecen acá cuando terminan.',
     alt: 'Evidencia fotográfica',
     caption: (etiqueta: string, fecha: string) => `${etiqueta} · ${fecha}`,
