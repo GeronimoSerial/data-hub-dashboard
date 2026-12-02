@@ -20,6 +20,7 @@ export const parteGaleriaPt: DeepStringify<typeof parteGaleriaEs> = {
     ampliar: (fecha: string) => `Ampliar foto de ${fecha}`,
     cargando: 'Carregando fotos…',
     error: 'Não foi possível carregar a evidência fotográfica.',
+    pendientes: (n: number) => `${n === 1 ? 'Há 1 foto que ainda não foi enviada' : `Há ${n} fotos que ainda não foram enviadas`}. Quem preencheu o relatório deve abrir o aplicativo com conexão para que sejam enviadas, ou enviá-las novamente.`,
     guardadas: 'Fotos salvas. Elas são enviadas em segundo plano e aparecem aqui quando terminarem.',
     alt: 'Evidência fotográfica',
     caption: (etiqueta: string, fecha: string) => `${etiqueta} · ${fecha}`,
