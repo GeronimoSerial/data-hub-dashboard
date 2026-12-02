@@ -50,6 +50,7 @@ export function GaleriaEvidencia({
   className?: string
 }) {
   const [movements, setMovements] = useState<MovimientoEvidencia[] | null>(null)
+  const [pendientes, setPendientes] = useState(0)
   const [error, setError] = useState(false)
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [gallerySlides, setGallerySlides] = useState<GalleryItem[]>([])
@@ -78,9 +79,9 @@ export function GaleriaEvidencia({
       return fetch(`/api/infraestructura/adjuntos?cue=${encodeURIComponent(cue)}`)
         .then(async (response) => {
           if (!response.ok) throw new Error('Could not load evidence')
-          return response.json() as Promise<{ movements: MovimientoEvidencia[] }>
+          return response.json() as Promise<{ movements: MovimientoEvidencia[]; pendientes?: number }>
         })
-        .then((result) => { if (active) setMovements(result.movements) })
+        .then((result) => { if (active) { setMovements(result.movements); setPendientes(result.pendientes ?? 0) } })
         .catch(() => { if (active) setError(true) })
     })
     return () => { active = false }
@@ -173,6 +174,7 @@ export function GaleriaEvidencia({
         />
       )}
       {aviso && <p role="status" className={styles.uploadNote}>{aviso}</p>}
+      {lista && pendientes > 0 && <p role="status" className={styles.uploadNote}>{t.galeria.pendientes(pendientes)}</p>}
       {lista === null && !error && <p role="status">{t.galeria.cargando}</p>}
       {error && <p role="alert">{t.galeria.error}</p>}
       {lista && total === 0 && !cargando && (
