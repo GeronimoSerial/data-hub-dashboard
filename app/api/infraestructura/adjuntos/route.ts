@@ -1,4 +1,4 @@
-import { and, desc, eq } from 'drizzle-orm'
+import { and, count, desc, eq } from 'drizzle-orm'
 import { getDb } from '@/lib/db'
 import { ensureSeeded } from '@/lib/db/seed'
 import { infraAdjunto, infraMovimiento, infraParte } from '@/lib/db/schema'
@@ -93,7 +93,13 @@ async function handleGET(request: Request) {
     }
     movement.photos.push({ attachmentId: row.attachmentId, thumbnailUrl })
   }
-  return Response.json({ movements: [...movements.values()] }, { headers: CACHE_HEADERS })
+  const [pendientes] = await getDb()
+    .select({ total: count() })
+    .from(infraAdjunto)
+    .innerJoin(infraMovimiento, eq(infraMovimiento.id, infraAdjunto.movimientoId))
+    .innerJoin(infraParte, eq(infraParte.id, infraMovimiento.parteId))
+    .where(and(eq(infraParte.cueAnexo, cue.value), eq(infraAdjunto.estado, 'pending')))
+  return Response.json({ movements: [...movements.values()], pendientes: pendientes?.total ?? 0 }, { headers: CACHE_HEADERS })
 }
 
 export const GET = conAuditoria('foto.autorizar_lectura', '/api/infraestructura/adjuntos', ruta('infraestructura.adjuntos.get', handleGET))
