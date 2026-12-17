@@ -24,6 +24,7 @@ const LICENCIA_SALUD = 'Prefectura Naval Argentina — sin términos publicados;
 const ERROR_SALUD_GENERICO = 'fallo al sincronizar alturas de Prefectura'
 const ERROR_SALUD_LIMITE = 'Prefectura limitó las consultas (HTTP 429)'
 const ERROR_SIN_CATALOGO = 'La tabla de Prefectura no contiene estaciones del catálogo'
+const ERROR_SIN_FECHAS = 'Prefectura publicó fechas que no se pudieron interpretar'
 const ERROR_ESTRUCTURA = 'La estructura de la tabla de alturas de Prefectura cambió'
 const ERROR_GENERICO = 'Fallo al sincronizar alturas de Prefectura'
 const LARGO_ERROR_MAX = 250
@@ -32,6 +33,13 @@ class SinEstacionesCatalogoError extends Error {
   constructor() {
     super(ERROR_SIN_CATALOGO)
     this.name = 'SinEstacionesCatalogoError'
+  }
+}
+
+class SinFechasInterpretablesError extends Error {
+  constructor() {
+    super(ERROR_SIN_FECHAS)
+    this.name = 'SinFechasInterpretablesError'
   }
 }
 
@@ -53,6 +61,7 @@ function mensajeSaneado(error: unknown): string {
   if (error instanceof ErrorRedPrefectura) return error.message
   if (error instanceof OrigenPrefecturaBloqueadoError) return error.message
   if (error instanceof SinEstacionesCatalogoError) return ERROR_SIN_CATALOGO
+  if (error instanceof SinFechasInterpretablesError) return ERROR_SIN_FECHAS
   if (error instanceof EstructuraPrefecturaCambiadaError) return ERROR_ESTRUCTURA
   return ERROR_GENERICO
 }
@@ -123,6 +132,11 @@ export async function syncPrefecturaAlturas(
     // A page with rows but no catalogue station means the table likely changed:
     // report a failure instead of a success over nothing processed.
     if (resueltas.length === 0) throw new SinEstacionesCatalogoError()
+    // Rows without a date are never stored. If no catalogue row has one, the
+    // date format changed: fail instead of completing with zero readings.
+    if (resueltas.every((lectura) => lectura.medidaEn === null)) {
+      throw new SinFechasInterpretablesError()
+    }
 
     const publicacion = await publicarCorridaPrefectura({ tipo: 'alturas', filas: resueltas,
       jobRunId: lease.jobRunId,
