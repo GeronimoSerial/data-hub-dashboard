@@ -173,6 +173,30 @@ describe('syncPrefecturaAlturas', () => {
     expect(salud?.estado).toBe('no_disponible')
   })
 
+  it('publica fallido si ninguna estación del catálogo trae una fecha interpretable', async () => {
+    // Every published date becomes unreadable: nothing could be stored, so the
+    // run must not report success over zero readings.
+    const sinFechas = fixture.replace(/\d{2}\/[A-Z]{3}\/\d{2} - \d{4}/g, '17/XYZ/26 - 0800')
+    const fetchImpl = vi.fn(async () => htmlOk(sinFechas))
+
+    const resultado = await syncPrefecturaAlturas({
+      ahora: new Date('2026-10-13T16:00:00.000Z'),
+      fetchImpl,
+      esperar: sinEsperar,
+    })
+
+    expect(resultado).toMatchObject({ ejecutado: false, estado: 'fallido' })
+    expect(await db.select().from(hidroLectura)).toHaveLength(0)
+    const [job] = await db.select().from(infraJobRun)
+    expect(job).toMatchObject({ estado: 'fallido' })
+    expect(job?.errorSaneado).toContain('fechas')
+    const [salud] = await db
+      .select()
+      .from(hazardSourceHealth)
+      .where(eq(hazardSourceHealth.provider, 'prefectura-alturas'))
+    expect(salud?.estado).toBe('no_disponible')
+  })
+
   it('un fallo al escribir la salud tras un sync exitoso no altera el resultado publicado', async () => {
     vi.mocked(actualizarSaludFuente).mockRejectedValueOnce(new Error('SQLITE_BUSY hazard_source_health'))
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
