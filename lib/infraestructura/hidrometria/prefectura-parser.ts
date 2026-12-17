@@ -60,6 +60,11 @@ const MESES: Record<string, number> = {
   OCT: 9,
   NOV: 10,
   DIC: 11,
+  // The source also publishes English abbreviations (seen live: "17/DEC/26").
+  JAN: 0,
+  APR: 3,
+  AUG: 7,
+  DEC: 11,
 }
 // Published dates have no zone; they are Argentina time (UTC-3).
 const HORAS_ARGENTINA_A_UTC = 3
@@ -108,7 +113,7 @@ function leerEntero(texto: string, campo: string, motivos: string[]): number | n
   return Number(texto)
 }
 
-// "13/OCT/26 - 1200" (Argentina time) -> ISO UTC string, or null when it cannot be read.
+// "13/OCT/26 - 1200" or "17/DEC/26 - 0800" (Argentina time) -> ISO UTC string, or null when it cannot be read.
 export function parsearFechaPrefectura(texto: string): string | null {
   const coincidencia = FECHA_PUBLICADA.exec(texto.trim().toUpperCase())
   if (!coincidencia) return null
