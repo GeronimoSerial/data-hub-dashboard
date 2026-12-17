@@ -173,6 +173,18 @@ describe('parsearAlturasPrefectura (casos sintéticos)', () => {
     expect(fila?.medidaEn).toBe('2026-12-01T03:30:00.000Z')
   })
 
+  it.each([
+    ['17/DEC/26 - 0800', '2026-12-17T11:00:00.000Z'],
+    ['05/JAN/27 - 1200', '2027-01-05T15:00:00.000Z'],
+    ['10/APR/27 - 0000', '2027-04-10T03:00:00.000Z'],
+    ['20/AUG/27 - 2330', '2027-08-21T02:30:00.000Z'],
+  ])('interpreta meses abreviados en inglés: %s', (fecha, esperado) => {
+    const html = htmlConFilas([filaValida('CORRIENTES', { fecha })])
+    const [fila] = parsearAlturasPrefectura(html)
+    expect(fila?.medidaEn).toBe(esperado)
+    expect(fila?.motivosInconsistencia).not.toContain('fecha_no_interpretable:medidaEn')
+  })
+
   it('excluye Itaipú con acento y mayúsculas distintas', () => {
     const html = htmlConFilas([
       fila('REPRESA ITAIPÚ (BRASIL)', ['PARANA', '204.26', '31.08', '24', '<b>13/OCT/26 - 0900</b>', 'CRECE', '', '173.18', '12/OCT/26 - 0900', '-', '-', '<a href="/alturas/?page=historico&tiempo=7&id=9">x</a>']),
